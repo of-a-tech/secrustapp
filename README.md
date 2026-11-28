@@ -1,5 +1,8 @@
 <div align="center">
-  <img src="assets/logo.svg" alt="secrustapp — encrypted API communication layer" width="440">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo.svg">
+    <img src="assets/logo-readme.png" alt="secrustapp — encrypted API communication layer" width="440">
+  </picture>
 </div>
 
 <div align="center">
