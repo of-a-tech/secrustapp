@@ -36,7 +36,7 @@ Quickstart (Shield — packages landing on npm & Docker):
 ```yaml
 services:
   shield:
-    image: secrustapp/shield
+    image: ghcr.io/of-a-tech/secrustapp-shield:latest
     environment:
       UPSTREAM: http://myapp:8080
       ORIGIN: https://app.example.com
@@ -56,8 +56,8 @@ tab see nothing.
 ## Status
 
 - ✅ Live demo, protocol v2 (hybrid, signed key discovery)
-- 🚧 `@secrustapp/client` / `@secrustapp/shield` — npm, coming soon
-- 🚧 `secrustapp/shield` — Docker image, coming soon
+- ✅ `@secrustapp/client` / `@secrustapp/shield` — on npm
+- ✅ `ghcr.io/of-a-tech/secrustapp-shield` — Shield image (pull & run)
 
 **Request early access:** open a [discussion](../../discussions) — the
 protocol spec is in [`docs/PROTOCOL.md`](docs/PROTOCOL.md).
