@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root { --bg:#070b14; --panel:rgba(148,163,200,0.05); --line:rgba(148,163,200,0.16);
+  --cyan:#22d3ee; --blue:#60a5fa; --white:#f8fafc; --grey:#94a3b8; --dim:#64748b; }
+body { width:1600px; height:900px; overflow:hidden; position:relative; padding:44px 60px;
+  background:radial-gradient(1100px 500px at 10% -10%, rgba(34,211,238,0.06) 0%, transparent 55%), var(--bg);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter","Segoe UI",Roboto,sans-serif; color:var(--white); }
+.mono { font-family:"SF Mono","JetBrains Mono",Menlo,monospace; }
+h2 { font-size:30px; font-weight:800; letter-spacing:-0.02em; }
+.caption { color:var(--grey); font-size:14.5px; margin-top:8px; }
+.cols { display:flex; gap:22px; margin-top:30px; height:690px; }
+.col { flex:1; border:1px solid var(--line); border-radius:18px; background:var(--panel); padding:24px 26px; position:relative; }
+.colhead { display:flex; justify-content:space-between; align-items:center; }
+.zone { font-size:11px; font-weight:800; letter-spacing:0.2em; text-transform:uppercase; padding:5px 12px; border-radius:999px; }
+.zone.client { color:var(--cyan); border:1px solid rgba(34,211,238,0.45); background:rgba(34,211,238,0.08); }
+.zone.server { color:var(--blue); border:1px solid rgba(96,165,250,0.45); background:rgba(96,165,250,0.08); }
+.zone.wire { color:#c084fc; border:1px solid rgba(192,132,252,0.45); background:rgba(192,132,252,0.08); }
+.col h3 { font-size:20px; font-weight:750; margin-top:16px; }
+.box { border:1px solid var(--line); border-radius:12px; background:rgba(10,15,28,0.8); padding:16px 18px; margin-top:14px; }
+.box .t { font-size:15px; font-weight:700; }
+.box .d { font-size:12.5px; color:var(--grey); margin-top:5px; line-height:1.55; }
+.box .d b { color:var(--cyan); font-weight:600; }
+.note { font-size:11.5px; color:var(--dim); margin-top:14px; line-height:1.6; border-top:1px dashed var(--line); padding-top:12px; }
+.box.wireb { border-color:rgba(192,132,252,0.4); }
+.box.wireb .d b { color:#c084fc; }
+.list { margin-top:10px; }
+.li { display:flex; gap:10px; font-size:12.5px; color:var(--grey); margin-top:8px; line-height:1.5; }
+.li::before { content:"—"; color:var(--dim); }
+.small { font-size:10.5px; }
+</style></head>
+<body>
+<h2>Architecture</h2>
+<div class="caption">As implemented: the pair — frontend client + Shield container. Neither side works alone.</div>
+
+<div class="cols">
+  <!-- CLIENT -->
+  <div class="col">
+    <div class="colhead"><h3 style="margin-top:0;">Browser</h3><span class="zone client">Client side</span></div>
+    <div class="box">
+      <div class="t">Your application</div>
+      <div class="d">SPA, framework of choice. With <b>@secrustapp/shield</b>: one import wraps
+      <span class="mono">fetch()</span> — the app keeps calling its normal REST API. With
+      <b>@secrustapp/client</b>: typed envelope calls.</div>
+    </div>
+    <div class="box">
+      <div class="t">secrustapp client <span style="color:var(--dim);font-weight:500;">(compiled WASM)</span></div>
+      <div class="d">Key discovery → <b>verifies the signed, origin-bound document</b> →
+      negotiates protocol version (v2 hybrid preferred, v1 fallback) → seals each request
+      into a <b>RequestEnvelope</b> (CBOR, X25519 + ML-KEM-1024 hybrid, AES-256-GCM).
+      Per-request ephemeral secrets; responses matched by request_id.</div>
+    </div>
+    <div class="note">The client refuses to initialize against an endpoint without a valid
+    signed discovery document — the pairing fails closed. Plaintext API surface never
+    reaches the wire.</div>
+  </div>
+
+  <!-- WIRE -->
+  <div class="col" style="flex:0.86;">
+    <div class="colhead"><h3 style="margin-top:0;">On the wire</h3><span class="zone wire">Encrypted transport</span></div>
+    <div class="box wireb">
+      <div class="t mono" style="font-size:13.5px;">POST /protected</div>
+      <div class="d">A single endpoint carries every operation as an opaque binary envelope:
+      <b>no routes, operation names, record IDs, field names or payloads</b> are readable.
+      Envelopes expire (5 min) and are replay-protected.</div>
+    </div>
+    <div class="box wireb">
+      <div class="t">Versioned protocol</div>
+      <div class="d"><b>v1</b> — X25519 + ChaCha20-Poly1305.<br>
+      <b>v2</b> — hybrid: X25519 <b>+ ML-KEM-1024</b> (FIPS 203), HKDF-SHA-384, AES-256-GCM;
+      discovery signed with ML-DSA-87 (FIPS 204).</div>
+    </div>
+    <div class="box wireb">
+      <div class="t">Rate limiting</div>
+      <div class="d">Sliding-window per-session operation limit bounds automation velocity.</div>
+    </div>
+    <div class="note"><b>Visible to observers:</b> that envelope traffic exists, its sizes and
+    timing. Traffic analysis is out of scope — see Security design.</div>
+  </div>
+
+  <!-- SERVER -->
+  <div class="col">
+    <div class="colhead"><h3 style="margin-top:0;">Your infrastructure</h3><span class="zone server">Server side</span></div>
+    <div class="box">
+      <div class="t">secrustapp Shield <span style="color:var(--dim);font-weight:500;">(GHCR container)</span></div>
+      <div class="d">Serves anonymous signed key discovery; terminates envelopes. Its single
+      operation is <b>proxy:http</b> — the decrypted inner HTTP request is replayed to
+      <b>SHIELD_UPSTREAM</b> over localhost; the upstream response is sealed back into the
+      envelope (status, headers and bytes preserved, size-capped).</div>
+    </div>
+    <div class="box">
+      <div class="t">Your application — unchanged</div>
+      <div class="d">Any stack, any framework. Receives ordinary HTTP from the Shield on
+      localhost; sessions and authorization behave exactly as before (the browser's cookies
+      are forwarded by the Shield).</div>
+    </div>
+    <div class="box">
+      <div class="t">Deep tier: Core <span style="color:var(--dim);font-weight:500;">(roadmap)</span></div>
+      <div class="d">Rust <b>SecureApp</b> router: typed operations, opaque handles with
+      view/edit capabilities — unguessable URLs, permission enforced server-side.</div>
+    </div>
+    <div class="note">Non-envelope traffic (pages, assets) passes through the Shield
+    transparently. WebSocket/SSE upgrades are refused in this MVP.</div>
+  </div>
+</div>
+</body></html>

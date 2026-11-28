@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root { --bg:#070b14; --panel:rgba(148,163,200,0.05); --line:rgba(148,163,200,0.16);
+  --cyan:#22d3ee; --blue:#60a5fa; --white:#f8fafc; --grey:#94a3b8; --dim:#64748b; --red:#e56a76; }
+body { width:1600px; height:760px; overflow:hidden; position:relative; padding:44px 60px;
+  background:radial-gradient(1000px 460px at 95% -10%, rgba(96,165,250,0.06) 0%, transparent 55%), var(--bg);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter","Segoe UI",Roboto,sans-serif; color:var(--white); }
+.mono { font-family:"SF Mono","JetBrains Mono",Menlo,monospace; }
+h2 { font-size:30px; font-weight:800; letter-spacing:-0.02em; }
+.caption { color:var(--grey); font-size:14.5px; margin-top:8px; }
+.panels { display:flex; gap:22px; margin-top:28px; }
+.panel { flex:1; border:1px solid var(--line); border-radius:18px; background:var(--panel); overflow:hidden; }
+.bar { display:flex; align-items:center; gap:7px; padding:11px 15px; background:rgba(9,12,18,0.9); border-bottom:1px solid var(--line); }
+.bar i { width:9px; height:9px; border-radius:50%; background:#2a344c; }
+.bar span { font-size:12px; color:var(--dim); margin-left:6px; }
+.tag { font-size:10.5px; font-weight:800; letter-spacing:0.12em; padding:4px 11px; border-radius:999px; margin-left:auto; }
+.tag.b { color:var(--red); border:1px solid rgba(229,106,118,0.45); background:rgba(229,106,118,0.08); }
+.tag.a { color:#3ecf9a; border:1px solid rgba(62,207,154,0.45); background:rgba(62,207,154,0.08); }
+.rows { padding:18px 20px; font-family:"SF Mono","JetBrains Mono",Menlo,monospace; font-size:14px; line-height:2.35; }
+.row { display:flex; gap:12px; white-space:nowrap; overflow:hidden; align-items:baseline; }
+.m { font-weight:800; width:48px; flex-shrink:0; }
+.before .m { color:var(--red); } .before .p { color:#aab4cc; }
+.after .m { color:#3ecf9a; }
+.redact { background:rgba(229,106,118,0.16); border-radius:3px; padding:0 2px; }
+.blob { color:#55617a; letter-spacing:0.4px; } .blob b { color:var(--cyan); font-weight:600; }
+.src { font-size:11px; color:var(--dim); padding:0 20px 12px; }
+.src b { color:var(--grey); }
+.foot { position:absolute; left:60px; right:60px; bottom:34px; color:var(--grey); font-size:13.5px; line-height:1.65; border-top:1px solid var(--line); padding-top:16px; }
+.foot b { color:var(--white); font-weight:600; }
+</style></head>
+<body>
+<h2>Before / After</h2>
+<div class="caption">The same application calls — with and without the pair.</div>
+
+<div class="panels">
+  <div class="panel before">
+    <div class="bar"><i></i><i></i><i></i><span>typical plaintext API traffic</span><span class="tag b">WITHOUT SECRUSTAPP</span></div>
+    <div class="rows">
+      <div class="row"><span class="m">GET</span><span class="p">/api/users/<span class="redact">4821</span>/orders?limit=20</span></div>
+      <div class="row"><span class="m">POST</span><span class="p">/api/payments {"card":"<span class="redact">4242…</span>","amount":1299}</span></div>
+      <div class="row"><span class="m">GET</span><span class="p">/api/admin/flags — Authorization: <span class="redact">Bearer eyJ…</span></span></div>
+      <div class="row"><span class="m">PUT</span><span class="p">/api/users/<span class="redact">4821</span> {"email":"a@b.co",…}</span></div>
+      <div class="row"><span class="m">GET</span><span class="p">/api/orders/<span class="redact">7f3a</span>/invoice.pdf</span></div>
+      <div class="row"><span class="m">POST</span><span class="p">/api/search {"q":"<span class="redact">salary reports</span>"}</span></div>
+    </div>
+    <div class="src"><b>Illustration</b> — representative plaintext traffic; the details differ per app, the exposure does not.</div>
+  </div>
+
+  <div class="panel after">
+    <div class="bar"><i></i><i></i><i></i><span>secrustapp envelopes on the wire</span><span class="tag a">WITH SECRUSTAPP</span></div>
+    <div class="rows">
+      <div class="row"><span class="m">POST</span><span class="blob">/protected <b>a7 01 58 20</b> 9f2c…e1 <b>02 58</b>…</span></div>
+      <div class="row"><span class="m">POST</span><span class="blob">/protected <b>a3 62 63 74</b> 82 01 <b>58 97</b>…</span></div>
+      <div class="row"><span class="m">POST</span><span class="blob">/protected <b>58 20 b7 62</b> 0d 55…<b>ff</b></span></div>
+      <div class="row"><span class="m">POST</span><span class="blob">/protected <b>c0 74 61 69</b> 1a 69…<b>73 6e</b></span></div>
+      <div class="row"><span class="m">POST</span><span class="blob">/protected <b>a1 62 73</b> 6e 00…</span></div>
+      <div class="row"><span class="m">POST</span><span class="blob">/protected <b>9f 2c 4a a0</b> 7b 1c…</span></div>
+    </div>
+    <div class="src"><b>Captured from the live demo</b> — secrustapp.codeshield.my (automated end-to-end client).
+    Envelope bytes vary per request; only envelope metadata is observable.</div>
+  </div>
+</div>
+
+<div class="foot"><b>Honest limits:</b> DevTools still shows that requests happen — envelope sizes and timing
+remain visible (traffic analysis is out of scope). What disappears: API routes, operation names, record
+identifiers, field names, payloads, and file contents. The same limits a determined browser owner always
+has — see Security and cryptographic design.</div>
+</body></html>

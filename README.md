@@ -1,71 +1,212 @@
-# secrustapp
+<div align="center">
+  <img src="assets/logo.svg" alt="secrustapp — encrypted API communication layer" width="440">
+</div>
 
-**The pair that hides your app's API.**
+<div align="center">
+  <img src="assets/hero-banner.png" alt="secrustapp hero banner — YOUR API. INVISIBLE BY DESIGN." width="100%">
+</div>
 
-secrustapp is a backend component + frontend client that together make your
-application's traffic unreadable — to the browser's Network panel, to
-AI-assisted analysis, and to harvest-now-decrypt-later.
+<p align="center">
+  <strong>The pair that hides your app's API.</strong><br>
+  A frontend client and a Shield container that together make your application's
+  traffic unreadable — to the browser's Network tab, to AI-assisted analysis,
+  and to harvest-now-decrypt-later.
+</p>
 
-- **End-to-end encrypted** — nothing readable between browser and server
-- **Quantum resilient** — recorded traffic stays sealed, even tomorrow
-- **Anti reverse-engineering** — no API for humans or AI to analyze
-- **Opaque navigation** — every screen is an unguessable link with
-  permissions that rotate and expire (Core)
+<p align="center">
+  <a href="https://www.npmjs.com/package/@secrustapp/client"><img src="https://img.shields.io/npm/v/@secrustapp/client?label=%40secrustapp%2Fclient" alt="npm @secrustapp/client version"></a>
+  <a href="https://www.npmjs.com/package/@secrustapp/shield"><img src="https://img.shields.io/npm/v/@secrustapp/shield?label=%40secrustapp%2Fshield" alt="npm @secrustapp/shield version"></a>
+  <a href="https://github.com/of-a-tech/secrustapp-shield/pkgs/container/secrustapp-shield"><img src="https://img.shields.io/badge/ghcr.io-of--a--tech%2Fsecrustapp--shield-blue" alt="GHCR container image"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-proprietary-lightgrey" alt="Proprietary license"></a>
+  <a href="docs/PROTOCOL.md"><img src="https://img.shields.io/badge/protocol-published-22d3ee" alt="Protocol design notes"></a>
+</p>
 
-![What the Network tab sees](assets/secrustapp-envelope-capture.png)
+---
 
-## The pair is the product
+## The problem
 
-Neither side works alone — enforced cryptographically:
+Every request your web application makes is visible in the browser. Routes,
+record identifiers, field names, payloads, tokens — readable in DevTools by
+anyone, and ingestible by AI tooling at machine speed. HTTPS encrypts the
+transport pipe; the **application protocol inside it has always been plaintext
+by design**. Once a user (or an agent operating their browser) can see your
+API, they can copy it, script it, and train on it.
 
-- The frontend client requires a **signed, origin-bound key-discovery
-  document** to initialize. Point it at an ordinary API and it refuses to
-  connect.
-- The backend speaks **envelopes only**. A browser, curl, or AI agent
-  without the client cannot formulate a valid request.
+## Before / after
 
-## Two tiers
+![Before and after: typical readable API traffic versus secrustapp opaque envelopes](assets/before-after.png)
 
-| | Backend | Frontend | For |
-|---|---|---|---|
-| **Shield** | `secrustapp-shield` container | `@secrustapp/shield` JS | Existing apps — zero backend changes |
-| **Core** | `secrustapp` server crate | `@secrustapp/client` JS | New apps — typed operations, capability handles |
+*Left: representative plaintext traffic (illustration). Right: captured from the
+live demo — envelope bytes vary per request; only envelope metadata is observable.
+DevTools still shows that requests happen — sizes and timing remain visible.*
 
-Quickstart (Shield — packages landing on npm & Docker):
+## How secrustapp works
+
+1. **Wrap the frontend.** One import seals every same-origin `fetch()` into a
+   binary envelope — your app keeps calling its normal REST API.
+2. **Put the Shield in front.** A container terminates envelopes and replays
+   the inner HTTP request to your application over localhost. Your backend
+   code, sessions and authorization do not change.
+3. **Verify by design.** The client initializes only from a **signed,
+   origin-bound key-discovery document**; the Shield speaks envelopes only on
+   its application endpoint. Neither side works alone — misconfiguration
+   fails closed.
+
+## Architecture
+
+![Architecture: browser client, encrypted transport, Shield container, unchanged application](assets/architecture.png)
+
+## Key features
+
+![Feature overview: envelopes, post-quantum resilience, replay protection, expiry, rate limiting, structure protection](assets/features.png)
+
+- **Encrypted envelopes** — routes, operation names, record IDs, fields and
+  payloads leave the browser only as ciphertext. One endpoint, one content type.
+- **Post-quantum resilience (v2)** — hybrid `X25519 + ML-KEM-1024` (FIPS 203)
+  key establishment via HKDF-SHA-384 with AES-256-GCM. Security holds if
+  *either* primitive holds; recorded traffic stays sealed against
+  harvest-now-decrypt-later. Discovery documents are signed with ML-DSA-87
+  (FIPS 204) and bound to the origin.
+- **Replay protection** — per-session request tracking; responses bound to
+  their request by `request_id` (concurrent, out-of-order exchanges safe).
+- **Request expiry** — envelopes older than five minutes are refused.
+- **Per-session rate limiting** — a sliding-window cap bounds automation
+  velocity; scrapers and agents throttle themselves.
+- **API structure protection** — no operation names, resource hierarchy or
+  schemas on the wire; humans and AI tools find no API contract to analyze.
+
+## Installation
+
+**Frontend (npm):**
+
+```bash
+npm install @secrustapp/shield   # wrap an existing app
+npm install @secrustapp/client   # typed envelope client
+```
+
+**Backend (GHCR container):**
+
+```bash
+docker pull ghcr.io/of-a-tech/secrustapp-shield:latest
+```
+
+## Quick start
+
+Wrap an existing app — the backend needs no code changes:
+
+```js
+import { shield } from "@secrustapp/shield";
+await shield();   // every same-origin fetch() is now envelope-encrypted
+```
 
 ```yaml
 services:
   shield:
     image: ghcr.io/of-a-tech/secrustapp-shield:latest
     environment:
-      UPSTREAM: http://myapp:8080
-      ORIGIN: https://app.example.com
+      SHIELD_UPSTREAM: http://myapp:8080    # your app, unchanged
+      SHIELD_ORIGIN: https://app.example.com
+    ports: ["443:8443"]
 ```
 
+Direct client usage:
+
 ```js
-import { shield } from "@secrustapp/shield";
-shield();   // every API call is now an encrypted envelope
+import init, { SecrustClient } from "@secrustapp/client";
+
+await init();  // load the WASM module (required before first use)
+
+const client = await SecrustClient.connect(location.origin);
+const response = await client.call(location.origin, "stats", "dashboard", payload);
+// throws "SESSION_EXPIRED" on 401/403 — re-authenticate, then connect() again
 ```
+
+## Configuration (Shield)
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `SHIELD_UPSTREAM` | `http://127.0.0.1:8080` | Your application — receives plain HTTP from the Shield |
+| `SHIELD_ORIGIN` | `http://127.0.0.1:8443` | Public origin, bound into the signed discovery document |
+| `SHIELD_BIND` | `0.0.0.0:8443` | Listen address |
+| `SHIELD_MAX_BODY` | `8388608` | Max request/response body in bytes (enforced both directions) |
+| `SHIELD_RATE_PER_MINUTE` | `240` | Per-session sliding-window operation limit (`0` disables) |
+
+## Security and cryptographic design
+
+The protocol is versioned and negotiated from key discovery:
+
+- **v1** — X25519 ephemeral key exchange with ChaCha20-Poly1305 envelopes.
+- **v2 (default)** — **hybrid** envelopes: classical X25519 **plus**
+  ML-KEM-1024 (FIPS 203), mixed through HKDF-SHA-384; payloads are AES-256-GCM.
+  The construction is secure if *either* primitive remains unbroken — the
+  defence against harvest-now-decrypt-later. (X25519 alone is **not**
+  post-quantum secure; the v2 claim rests on the hybrid.)
+
+Key-discovery documents carry the server's key material, an expiry, and an
+ML-DSA-87 signature over all of it. Clients verify before first use;
+substituted keys fail closed.
+
+**What this protects against:** casual inspection of your API — the Network
+tab, AI agents reading traffic, passive recording with later decryption.
+
+**What it does not protect against** (stated plainly, because security claims
+should be precise):
+
+- A determined **owner of the browser** can always access their own plaintext.
+  This is protection against inspection, not against the machine's owner.
+- **Server compromise** exposes plaintext, as with any server-terminating design.
+- **Traffic analysis** — envelope sizes, timing and the fact of communication
+  remain visible. Metadata is not hidden.
+- Reverse engineering of the shipped binaries is prohibited by license and
+  raised in cost (compiled WASM, stripped builds), but cannot be made impossible
+  for software that executes on someone else's machine.
+
+Full design notes: [`docs/PROTOCOL.md`](docs/PROTOCOL.md).
+
+## Supported technologies
+
+- **Client:** any framework or vanilla JS (ES modules). Crypto ships as
+  compiled WebAssembly — one audited implementation, no JS reimplementation.
+- **Backend (Shield):** OCI container (multi-arch build from Rust source);
+  pairs with **any application stack** — Node, Python, Go, PHP, Ruby, .NET —
+  because the app behind it speaks plain HTTP.
+- **Payload serialization:** CBOR (RFC 8949) inside envelopes; the Shield's
+  `proxy:http` operation carries your existing JSON or any bytes unchanged.
+
+## Documentation
+
+| Resource | Link |
+|---|---|
+| Live demo | https://secrustapp.codeshield.my |
+| Library overview & showcase | https://secrustapp.codeshield.my/library |
+| Protocol design notes | [docs/PROTOCOL.md](docs/PROTOCOL.md) |
+| This repository (issues, early access) | [discussions](../../discussions) |
 
 ## Live demo
 
-A full project-management app runs on secrustapp end to end:
-**https://secrustapp.codeshield.my** — open DevTools and watch the Network
-tab see nothing.
+A full project-management application runs on secrustapp end to end:
+**https://secrustapp.codeshield.my** — log in with the demo account shown on
+the page, open DevTools, and watch the Network tab see nothing but envelopes.
 
-## Status
+## Packages
 
-- ✅ Live demo, protocol v2 (hybrid, signed key discovery)
-- ✅ `@secrustapp/client` / `@secrustapp/shield` — on npm
-- ✅ `ghcr.io/of-a-tech/secrustapp-shield` — Shield image (pull & run)
+| Artifact | Reference |
+|---|---|
+| Fetch wrapper (wrap existing apps) | [`@secrustapp/shield`](https://www.npmjs.com/package/@secrustapp/shield) |
+| Typed envelope client | [`@secrustapp/client`](https://www.npmjs.com/package/@secrustapp/client) |
+| Shield container | [`ghcr.io/of-a-tech/secrustapp-shield`](https://github.com/of-a-tech/secrustapp-shield/pkgs/container/secrustapp-shield) |
 
-**Request early access:** open a [discussion](../../discussions) — the
-protocol spec is in [`docs/PROTOCOL.md`](docs/PROTOCOL.md).
+## Licensing and commercial usage
 
-## Security posture
+secrustapp is distributed **compiled** (WASM client, container image) under a
+**proprietary license** — see [LICENSE](LICENSE). The protocol and design
+documentation are public; the implementation does not ship as source.
+Evaluation and integration planning are welcome; **production use requires a
+commercial license**.
 
-Protection against casual inspection — a determined user who owns their
-browser can always access their own plaintext. That's by design; see
-[`docs/PROTOCOL.md`](docs/PROTOCOL.md#limits). The library ships compiled
-(WASM client, container server); the protocol and design are public, the
-implementation is licensed — see [LICENSE](LICENSE).
+## Contact and early access
+
+- **Early access & questions:** open a [discussion](../../discussions) in this
+  repository.
+- **Security issues:** please report privately via a discussion marked
+  *security* — do not open public issues for vulnerabilities.
