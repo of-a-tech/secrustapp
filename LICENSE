@@ -1,0 +1,17 @@
+secrustapp — Proprietary License
+
+Copyright (c) 2026 secrustapp (of-a-tech). All rights reserved.
+
+1. GRANT. This repository and its contents (documentation, protocol
+   descriptions, and compiled artifacts where distributed) are provided for
+   evaluation and integration planning. No rights are granted to modify,
+   decompile, disassemble, or reverse engineer any compiled secrustapp
+   artifact, except to the extent such restriction is prohibited by law.
+
+2. EVALUATION USE. You may read this documentation, run the public demo,
+   and link to it. Production use of secrustapp packages requires a
+   commercial license — request access via the repository discussions.
+
+3. NO WARRANTY. Provided "as is", without warranty of any kind.
+
+Questions: open a discussion in this repository.
