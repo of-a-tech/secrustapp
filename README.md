@@ -19,7 +19,7 @@
 <p align="center">
   <a href="https://www.npmjs.com/package/@secrustapp/client"><img src="https://img.shields.io/npm/v/@secrustapp/client?label=%40secrustapp%2Fclient" alt="npm @secrustapp/client version"></a>
   <a href="https://www.npmjs.com/package/@secrustapp/shield"><img src="https://img.shields.io/npm/v/@secrustapp/shield?label=%40secrustapp%2Fshield" alt="npm @secrustapp/shield version"></a>
-  <a href="https://github.com/of-a-tech/secrustapp-shield/pkgs/container/secrustapp-shield"><img src="https://img.shields.io/badge/ghcr.io-of--a--tech%2Fsecrustapp--shield-blue" alt="GHCR container image"></a>
+  <a href="https://github.com/of-a-tech/secrustapp/pkgs/container/secrustapp-shield"><img src="https://img.shields.io/badge/ghcr.io-of--a--tech%2Fsecrustapp--shield-blue" alt="GHCR container image"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-proprietary-lightgrey" alt="Proprietary license"></a>
   <a href="docs/PROTOCOL.md"><img src="https://img.shields.io/badge/protocol-published-22d3ee" alt="Protocol design notes"></a>
 </p>
@@ -133,6 +133,31 @@ const response = await client.call(location.origin, "stats", "dashboard", payloa
 | `SHIELD_BIND` | `0.0.0.0:8443` | Listen address |
 | `SHIELD_MAX_BODY` | `8388608` | Max request/response body in bytes (enforced both directions) |
 | `SHIELD_RATE_PER_MINUTE` | `240` | Per-session sliding-window operation limit (`0` disables) |
+| `SHIELD_LICENSE_KEY` | — | License certificate for production use (see below) |
+| `SHIELD_STATE_DIR` | `./.shield-state` | Where the instance identity and license state persist — mount a volume |
+| `SHIELD_LICENSE_SERVER` | `https://secrustapp.codeshield.my` | Activation endpoint (advanced / self-hosted platforms) |
+
+## Licensing & telemetry
+
+Transparent by design — here is exactly what the Shield does:
+
+- **Localhost / private origins are free, forever.** Full protection, no
+  activation, no network contact of any kind.
+- **A public origin without a key runs a 30-day trial.** The Shield registers
+  once with the activation service (instance id, origin, version — signed by
+  a per-instance key it generates on first boot) and retries at most once a
+  day while unlicensed.
+- **Production use needs a license key** (`SHIELD_LICENSE_KEY`), issued per
+  registered domain. The key is a signed certificate the Shield validates
+  **offline** — unlimited instances, no per-request calls. It renews
+  silently near expiry; that renewal is the only recurring contact.
+- **If a trial or license lapses**, the Shield does not break your app: it
+  falls back to plaintext passthrough (your app keeps working, unprotected)
+  and retries activation once a day. The fallback is part of the *signed*
+  discovery document, so it cannot be forced by anyone on the network.
+- Verify any deployment yourself: **[secrustapp.codeshield.my/check](https://secrustapp.codeshield.my/check)**
+  cryptographically checks a domain's signed discovery document and license
+  status.
 
 ## Security and cryptographic design
 
@@ -197,7 +222,7 @@ the page, open DevTools, and watch the Network tab see nothing but envelopes.
 |---|---|
 | Fetch wrapper (wrap existing apps) | [`@secrustapp/shield`](https://www.npmjs.com/package/@secrustapp/shield) |
 | Typed envelope client | [`@secrustapp/client`](https://www.npmjs.com/package/@secrustapp/client) |
-| Shield container | [`ghcr.io/of-a-tech/secrustapp-shield`](https://github.com/of-a-tech/secrustapp-shield/pkgs/container/secrustapp-shield) |
+| Shield container | [`ghcr.io/of-a-tech/secrustapp-shield`](https://github.com/of-a-tech/secrustapp/pkgs/container/secrustapp-shield) |
 
 ## Licensing and commercial usage
 
