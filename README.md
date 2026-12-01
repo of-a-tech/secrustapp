@@ -19,7 +19,7 @@
 <p align="center">
   <a href="https://www.npmjs.com/package/@secrustapp/client"><img src="https://img.shields.io/npm/v/@secrustapp/client?label=%40secrustapp%2Fclient" alt="npm @secrustapp/client version"></a>
   <a href="https://www.npmjs.com/package/@secrustapp/shield"><img src="https://img.shields.io/npm/v/@secrustapp/shield?label=%40secrustapp%2Fshield" alt="npm @secrustapp/shield version"></a>
-  <a href="https://github.com/of-a-tech/secrustapp/pkgs/container/secrustapp-shield"><img src="https://img.shields.io/badge/ghcr.io-of--a--tech%2Fsecrustapp--shield-blue" alt="GHCR container image"></a>
+  <a href="https://github.com/orgs/of-a-tech/packages/container/package/secrustapp-shield"><img src="https://img.shields.io/badge/ghcr.io-of--a--tech%2Fsecrustapp--shield-blue" alt="GHCR container image"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-proprietary-lightgrey" alt="Proprietary license"></a>
   <a href="docs/PROTOCOL.md"><img src="https://img.shields.io/badge/protocol-published-22d3ee" alt="Protocol design notes"></a>
 </p>
@@ -222,7 +222,7 @@ the page, open DevTools, and watch the Network tab see nothing but envelopes.
 |---|---|
 | Fetch wrapper (wrap existing apps) | [`@secrustapp/shield`](https://www.npmjs.com/package/@secrustapp/shield) |
 | Typed envelope client | [`@secrustapp/client`](https://www.npmjs.com/package/@secrustapp/client) |
-| Shield container | [`ghcr.io/of-a-tech/secrustapp-shield`](https://github.com/of-a-tech/secrustapp/pkgs/container/secrustapp-shield) |
+| Shield container | [`ghcr.io/of-a-tech/secrustapp-shield`](https://github.com/orgs/of-a-tech/packages/container/package/secrustapp-shield) |
 
 ## Licensing and commercial usage
 
