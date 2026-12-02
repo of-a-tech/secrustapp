@@ -136,6 +136,38 @@ const response = await client.call(location.origin, "stats", "dashboard", payloa
 | `SHIELD_LICENSE_KEY` | — | License certificate for production use (see below) |
 | `SHIELD_STATE_DIR` | `./.shield-state` | Where the instance identity and license state persist — mount a volume |
 | `SHIELD_LICENSE_SERVER` | `https://secrustapp.codeshield.my` | Activation endpoint (advanced / self-hosted platforms) |
+| `SHIELD_ASSET_PREFIXES` | *(empty = off)* | Comma-separated protected asset prefixes, e.g. `/pano/,/media/` |
+| `SHIELD_ASSET_TTL_SECONDS` | `7200` | Opaque asset handle lifetime |
+| `SHIELD_ASSET_SESSION_BOUND` | `true` | Bind asset handles to the browser session |
+| `SHIELD_ASSET_BLOCK_DIRECT` | `true` when prefixes set | Refuse direct GETs to the protected prefixes |
+
+## Opaque Asset Gateway
+
+Hides asset URLs the same way envelopes hide the API. The envelope carries
+only a path→handle exchange; the bytes then stream at full speed over plain
+HTTP from an opaque, expiring URL:
+
+```js
+const url = await client.assetUrl("/pano/induk/scene-42");   // → "/m/9f3a8c…"
+// use `${url}/f.jpg` in <img>, fetch, video — Network tab shows only /m/…
+```
+
+- Handles are stateless (HMAC-SHA-384, key derived from the server's session
+  key), expire after `SHIELD_ASSET_TTL_SECONDS`, and are bound to the
+  browser session by default — copied links die with the session or the TTL.
+- The gateway configuration is part of the **signed** discovery document —
+  it cannot be stripped or altered by a network attacker.
+- `assetUrl()` is a graceful no-op when the server doesn't advertise the
+  gateway: apps can adopt it unconditionally.
+- With prefixes configured, direct GETs to the real prefixes are refused
+  (`SHIELD_ASSET_BLOCK_DIRECT`), so real paths obtained out-of-band stop
+  working. Apps must deliver protected paths only via the encrypted API.
+
+| Stops | Does not stop |
+|---|---|
+| Path/scene enumeration and structure discovery | A session's own user saving rendered assets |
+| Stable deep-links, hotlinking (TTL + session binding) | Real paths hardcoded in public app code |
+| Asset URL surface readable in DevTools/view-source | Traffic analysis (sizes/timing still visible) |
 
 ## Licensing & telemetry
 
