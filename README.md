@@ -152,9 +152,11 @@ const url = await client.assetUrl("/pano/induk/scene-42");   // → "/m/9f3a8c�
 // use `${url}/f.jpg` in <img>, fetch, video — Network tab shows only /m/…
 ```
 
-- Handles are stateless (HMAC-SHA-384, key derived from the server's session
-  key), expire after `SHIELD_ASSET_TTL_SECONDS`, and are bound to the
-  browser session by default — copied links die with the session or the TTL.
+- Handles are stateless and **encrypted** (AES-256-GCM, keys HKDF-derived
+  from the server's session key): decoding one yields ciphertext, not the
+  real path. They expire after `SHIELD_ASSET_TTL_SECONDS` and are bound to
+  the browser session by default — copied links die with the session or the
+  TTL.
 - The gateway configuration is part of the **signed** discovery document —
   it cannot be stripped or altered by a network attacker.
 - `assetUrl()` is a graceful no-op when the server doesn't advertise the
@@ -165,7 +167,7 @@ const url = await client.assetUrl("/pano/induk/scene-42");   // → "/m/9f3a8c�
 
 | Stops | Does not stop |
 |---|---|
-| Path/scene enumeration and structure discovery | A session's own user saving rendered assets |
+| Path/scene enumeration and structure discovery (handles are encrypted) | A session's own user saving rendered assets |
 | Stable deep-links, hotlinking (TTL + session binding) | Real paths hardcoded in public app code |
 | Asset URL surface readable in DevTools/view-source | Traffic analysis (sizes/timing still visible) |
 
