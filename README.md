@@ -225,6 +225,15 @@ should be precise):
 
 Full design notes: [`docs/PROTOCOL.md`](docs/PROTOCOL.md).
 
+## Binary hardening
+
+Distributed artifacts (Shield container and client WASM) ship compiled and
+hardened against casual inspection: release symbol tables stripped, protocol
+context strings encrypted at compile time, WASM name/debug/producer sections
+stripped and optimized, JS glue minified. Obfuscation raises the cost of
+static analysis — it is not a claim that a client-side binary can never be
+reverse-engineered by a determined attacker.
+
 ## Supported technologies
 
 - **Client:** any framework or vanilla JS (ES modules). Crypto ships as
